@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#f5f7fb">
   <title>Personal Expense Tracker</title>
   <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="script.js" defer></script>
 </head>
 <body>
@@ -26,6 +28,39 @@
         <p class="summary-caption">Across all your recorded expenses</p>
       </div>
       <p class="total-amount" id="total-spending" aria-live="polite">PKR 0</p>
+    </section>
+
+    <section class="panel analytics-panel" aria-labelledby="analytics-title">
+      <div class="analytics-heading">
+        <h2 id="analytics-title">Spending by category</h2>
+        <p>Breakdown of your recorded expenses</p>
+      </div>
+      <p class="analytics-empty" id="analytics-empty">No data yet</p>
+      <ul class="category-breakdown" id="category-breakdown" aria-live="polite"></ul>
+    </section>
+
+    <section class="panel auth-panel" aria-labelledby="auth-title">
+      <div>
+        <h2 id="auth-title">Account</h2>
+        <p id="auth-status" aria-live="polite">Not logged in</p>
+      </div>
+      <form id="auth-form">
+        <div class="auth-fields">
+          <div class="auth-field">
+            <label for="auth-email">Email</label>
+            <input id="auth-email" name="email" type="email" autocomplete="email" required>
+          </div>
+          <div class="auth-field">
+            <label for="auth-password">Password</label>
+            <input id="auth-password" name="password" type="password" autocomplete="current-password" required>
+          </div>
+        </div>
+        <div class="auth-actions">
+          <button id="sign-up-button" class="auth-button" type="button">Sign up</button>
+          <button id="log-in-button" class="auth-button" type="button">Log in</button>
+          <button id="log-out-button" class="auth-button" type="button" hidden>Log out</button>
+        </div>
+      </form>
     </section>
 
     <div class="content-grid">

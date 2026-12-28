@@ -1,4 +1,5 @@
-const STORAGE_KEY = "personal-expense-tracker-expenses";
+const { supabaseUrl, supabaseKey } = window.appConfig;
+const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
 
 const form = document.querySelector("#expense-form");
 const descriptionInput = document.querySelector("#description");
@@ -9,6 +10,14 @@ const expenseList = document.querySelector("#expense-list");
 const totalSpending = document.querySelector("#total-spending");
 const emptyState = document.querySelector("#empty-state");
 const expenseCount = document.querySelector("#expense-count");
+const categoryBreakdown = document.querySelector("#category-breakdown");
+const analyticsEmpty = document.querySelector("#analytics-empty");
+const authStatus = document.querySelector("#auth-status");
+const authEmailInput = document.querySelector("#auth-email");
+const authPasswordInput = document.querySelector("#auth-password");
+const signUpButton = document.querySelector("#sign-up-button");
+const logInButton = document.querySelector("#log-in-button");
+const logOutButton = document.querySelector("#log-out-button");
 
 const currencyFormatter = new Intl.NumberFormat("en-PK", {
   style: "currency",
@@ -17,12 +26,99 @@ const currencyFormatter = new Intl.NumberFormat("en-PK", {
   maximumFractionDigits: 2
 });
 
-let expenses = loadExpenses();
+let expenses = [];
 
 dateInput.value = getLocalDate();
 renderExpenses();
+loadExpenses();
+checkSession();
 
-form.addEventListener("submit", (event) => {
+signUpButton.addEventListener("click", async () => {
+  await signUp(authEmailInput.value.trim(), authPasswordInput.value);
+});
+
+logInButton.addEventListener("click", async () => {
+  await signIn(authEmailInput.value.trim(), authPasswordInput.value);
+});
+
+logOutButton.addEventListener("click", async () => {
+  await signOut();
+});
+
+async function signUp(email, password) {
+  if (!email || !password) {
+    return;
+  }
+
+  try {
+    const { error } = await supabase.auth.signUp({ email, password });
+    if (error) {
+      console.error("Could not sign up.", error);
+    }
+  } catch (error) {
+    console.error("Could not sign up.", error);
+  }
+}
+
+async function signIn(email, password) {
+  if (!email || !password) {
+    return;
+  }
+
+  try {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      console.error("Could not log in.", error);
+    }
+  } catch (error) {
+    console.error("Could not log in.", error);
+  }
+}
+
+async function signOut() {
+  try {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      console.error("Could not log out.", error);
+    }
+  } catch (error) {
+    console.error("Could not log out.", error);
+  }
+}
+
+function updateAuthUI(user) {
+  const loggedIn = Boolean(user);
+  authStatus.textContent = loggedIn ? user.email : "Not logged in";
+  logOutButton.hidden = !loggedIn;
+  signUpButton.hidden = loggedIn;
+  logInButton.hidden = loggedIn;
+  authEmailInput.hidden = loggedIn;
+  authPasswordInput.hidden = loggedIn;
+  authEmailInput.closest(".auth-field").hidden = loggedIn;
+  authPasswordInput.closest(".auth-field").hidden = loggedIn;
+}
+
+async function checkSession() {
+  try {
+    const { data, error } = await supabase.auth.getSession();
+    if (error) {
+      console.error("Could not get the current session.", error);
+      updateAuthUI(null);
+      return;
+    }
+
+    updateAuthUI(data.session?.user || null);
+  } catch (error) {
+    console.error("Could not get the current session.", error);
+    updateAuthUI(null);
+  }
+}
+
+supabase.auth.onAuthStateChange((event, session) => {
+  updateAuthUI(session?.user || null);
+});
+
+form.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   const description = descriptionInput.value.trim();
@@ -34,48 +130,91 @@ form.addEventListener("submit", (event) => {
     return;
   }
 
-  expenses.push({
-    id: createId(),
-    description,
-    amount,
-    category,
-    date
-  });
+  let user;
+  try {
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) {
+      console.error("Could not check the current session.", sessionError);
+      return;
+    }
+    user = sessionData.session?.user;
+  } catch (error) {
+    console.error("Could not check the current session.", error);
+    return;
+  }
 
-  saveExpenses();
-  renderExpenses();
-  form.reset();
-  dateInput.value = getLocalDate();
-  descriptionInput.focus();
+  if (!user) {
+    window.alert("Please log in before adding an expense.");
+    return;
+  }
+
+  try {
+    const { error } = await supabase
+      .from("expenses")
+      .insert([{
+        description,
+        amount,
+        category,
+        expense_date: date,
+        user_id: user.id
+      }]);
+
+    if (error) {
+      console.error("Could not add expense.", error);
+      return;
+    }
+
+    await loadExpenses();
+    form.reset();
+    dateInput.value = getLocalDate();
+    descriptionInput.focus();
+  } catch (error) {
+    console.error("Could not add expense.", error);
+  }
 });
 
-expenseList.addEventListener("click", (event) => {
+expenseList.addEventListener("click", async (event) => {
   const button = event.target.closest("[data-delete-id]");
   if (!button) {
     return;
   }
 
-  expenses = expenses.filter((expense) => expense.id !== button.dataset.deleteId);
-  saveExpenses();
-  renderExpenses();
-});
-
-function loadExpenses() {
-  const savedExpenses = localStorage.getItem(STORAGE_KEY);
-  if (!savedExpenses) {
-    return [];
-  }
+  const id = button.dataset.deleteId;
 
   try {
-    const parsedExpenses = JSON.parse(savedExpenses);
-    if (!Array.isArray(parsedExpenses)) {
-      throw new Error("Saved expenses must be a list.");
+    const { error } = await supabase
+      .from("expenses")
+      .delete()
+      .eq("id", id);
+
+    if (error) {
+      console.error("Could not delete expense.", error);
+      return;
     }
 
-    return parsedExpenses.filter(isValidExpense);
+    expenses = expenses.filter((expense) => expense.id !== id);
+    renderExpenses();
   } catch (error) {
-    console.error("Could not read saved expenses from localStorage.", error);
-    return [];
+    console.error("Could not delete expense.", error);
+  }
+});
+
+async function loadExpenses() {
+  try {
+    const { data, error } = await supabase
+      .from("expenses")
+      .select("*")
+      .order("expense_date", { ascending: false });
+
+    if (error) {
+      console.error("Could not load expenses.", error);
+      return;
+    }
+
+    expenses = (data || []).map(mapExpense).filter(isValidExpense);
+    renderExpenses();
+  } catch (error) {
+    console.error("Could not load expenses.", error);
   }
 }
 
@@ -90,13 +229,14 @@ function isValidExpense(expense) {
     && typeof expense.date === "string";
 }
 
-function saveExpenses() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
-  } catch (error) {
-    console.error("Could not save expenses to localStorage.", error);
-    window.alert("Your changes could not be saved in this browser. Check your available storage and try again.");
-  }
+function mapExpense(expense) {
+  return {
+    id: String(expense.id),
+    description: expense.description,
+    amount: Number(expense.amount),
+    category: expense.category,
+    date: expense.expense_date
+  };
 }
 
 function renderExpenses() {
@@ -114,6 +254,36 @@ function renderExpenses() {
   totalSpending.textContent = currencyFormatter.format(total);
   emptyState.hidden = expenses.length > 0;
   expenseCount.textContent = `${expenses.length} ${expenses.length === 1 ? "expense" : "expenses"} recorded`;
+  renderCategoryBreakdown();
+}
+
+function renderCategoryBreakdown() {
+  categoryBreakdown.replaceChildren();
+
+  if (expenses.length === 0) {
+    analyticsEmpty.hidden = false;
+    return;
+  }
+
+  analyticsEmpty.hidden = true;
+  const categoryTotals = new Map();
+  for (const expense of expenses) {
+    categoryTotals.set(
+      expense.category,
+      (categoryTotals.get(expense.category) || 0) + expense.amount
+    );
+  }
+
+  for (const [category, total] of [...categoryTotals].sort(([first], [second]) => first.localeCompare(second))) {
+    const item = document.createElement("li");
+    const name = document.createElement("span");
+    const amount = document.createElement("strong");
+
+    name.textContent = category;
+    amount.textContent = currencyFormatter.format(total);
+    item.append(name, amount);
+    categoryBreakdown.append(item);
+  }
 }
 
 function createExpenseRow(expense) {
@@ -158,12 +328,4 @@ function getLocalDate() {
   const now = new Date();
   const offset = now.getTimezoneOffset() * 60_000;
   return new Date(now.getTime() - offset).toISOString().slice(0, 10);
-}
-
-function createId() {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-
-  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
