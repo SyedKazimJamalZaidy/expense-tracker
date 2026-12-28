@@ -18,6 +18,12 @@ const expenseCount = document.querySelector("#expense-count");
 const categoryBreakdown = document.querySelector("#category-breakdown");
 const analyticsEmpty = document.querySelector("#analytics-empty");
 const authStatus = document.querySelector("#auth-status");
+const authFeedback = document.querySelector("#auth-feedback");
+const authLoadingScreen = document.querySelector("#auth-loading-screen");
+const authLoadingMessage = document.querySelector("#auth-loading-message");
+const dashboardAuthStatus = document.querySelector("#dashboard-auth-status");
+const authView = document.querySelector("#auth-view");
+const dashboardView = document.querySelector("#dashboard-view");
 const authEmailInput = document.querySelector("#auth-email");
 const authPasswordInput = document.querySelector("#auth-password");
 const signUpButton = document.querySelector("#sign-up-button");
@@ -52,32 +58,83 @@ logOutButton.addEventListener("click", async () => {
 
 async function signUp(email, password) {
   if (!email || !password) {
+    setAuthFeedback("Enter your email and password to sign up.", "error");
     return;
   }
 
+  setAuthBusy(true);
+  setAuthFeedback("Creating your account...", "pending");
   try {
-    const { error } = await supabase.auth.signUp({ email, password });
+    const { data, error } = await supabase.auth.signUp({ email, password });
     if (error) {
       console.error("Could not sign up.", error);
+      setAuthFeedback(`Sign-up failed: ${error.message}`, "error");
+      return;
     }
+
+    setAuthFeedback(
+      data.session
+        ? "Your account is ready."
+        : "Check your email for a confirmation link to complete sign-up.",
+      "success"
+    );
   } catch (error) {
     console.error("Could not sign up.", error);
+    setAuthFeedback("Could not create your account. Please try again.", "error");
+  } finally {
+    setAuthBusy(false);
   }
 }
 
 async function signIn(email, password) {
   if (!email || !password) {
+    setAuthFeedback("Enter your email and password to log in.", "error");
     return;
   }
 
+  setAuthFeedback("");
+  showAuthLoadingScreen("Logging in...");
   try {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
       console.error("Could not log in.", error);
+      hideAuthLoadingScreen();
+      setAuthFeedback("Could not log in. Check your email and password, then try again.", "error");
+      return;
+    }
+
+    authLoadingMessage.textContent = "Opening your dashboard...";
+    if (data.session?.user) {
+      updateAuthUI(data.session.user);
     }
   } catch (error) {
     console.error("Could not log in.", error);
+    hideAuthLoadingScreen();
+    setAuthFeedback("Could not log in right now. Please try again.", "error");
   }
+}
+
+function setAuthFeedback(message, state) {
+  authFeedback.textContent = message;
+  authFeedback.className = state ? `auth-feedback ${state}` : "auth-feedback";
+  authFeedback.hidden = !message;
+}
+
+function setAuthBusy(isBusy) {
+  signUpButton.disabled = isBusy;
+  logInButton.disabled = isBusy;
+  authView.setAttribute("aria-busy", String(isBusy));
+}
+
+function showAuthLoadingScreen(message) {
+  authLoadingMessage.textContent = message;
+  authLoadingScreen.hidden = false;
+  setAuthBusy(true);
+}
+
+function hideAuthLoadingScreen() {
+  authLoadingScreen.hidden = true;
+  setAuthBusy(false);
 }
 
 async function signOut() {
@@ -94,6 +151,9 @@ async function signOut() {
 function updateAuthUI(user) {
   const loggedIn = Boolean(user);
   authStatus.textContent = loggedIn ? user.email : "Not logged in";
+  dashboardAuthStatus.textContent = loggedIn ? user.email : "";
+  authView.hidden = loggedIn;
+  dashboardView.hidden = !loggedIn;
   logOutButton.hidden = !loggedIn;
   signUpButton.hidden = loggedIn;
   logInButton.hidden = loggedIn;
@@ -266,6 +326,10 @@ async function loadExpenses(session) {
     renderExpenses();
   } catch (error) {
     console.error("Could not load expenses.", error);
+  } finally {
+    if (requestId === expenseLoadRequest) {
+      hideAuthLoadingScreen();
+    }
   }
 }
 
