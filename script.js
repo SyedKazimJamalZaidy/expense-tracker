@@ -1,5 +1,10 @@
-const { supabaseUrl, supabaseKey } = window.appConfig;
-const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+(() => {
+  if (window.expenseTrackerInitialized) {
+    return;
+  }
+  window.expenseTrackerInitialized = true;
+
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const form = document.querySelector("#expense-form");
 const descriptionInput = document.querySelector("#description");
@@ -27,10 +32,10 @@ const currencyFormatter = new Intl.NumberFormat("en-PK", {
 });
 
 let expenses = [];
+let expenseLoadRequest = 0;
 
 dateInput.value = getLocalDate();
 renderExpenses();
-loadExpenses();
 checkSession();
 
 signUpButton.addEventListener("click", async () => {
@@ -104,18 +109,39 @@ async function checkSession() {
     if (error) {
       console.error("Could not get the current session.", error);
       updateAuthUI(null);
+      expenses = [];
+      renderExpenses();
       return;
     }
 
-    updateAuthUI(data.session?.user || null);
+    const session = data.session;
+    const hasSession = Boolean(session?.user);
+    updateAuthUI(session?.user || null);
+    if (hasSession) {
+      await loadExpenses(session);
+    } else {
+      console.log("Session exists before expense load:", false);
+      expenses = [];
+      renderExpenses();
+    }
   } catch (error) {
     console.error("Could not get the current session.", error);
     updateAuthUI(null);
+    expenses = [];
+    renderExpenses();
   }
 }
 
 supabase.auth.onAuthStateChange((event, session) => {
   updateAuthUI(session?.user || null);
+
+  if (event === "SIGNED_IN" && session?.user) {
+    window.setTimeout(() => loadExpenses(), 0);
+  } else if (event === "SIGNED_OUT") {
+    expenseLoadRequest += 1;
+    expenses = [];
+    renderExpenses();
+  }
 });
 
 form.addEventListener("submit", async (event) => {
@@ -199,8 +225,29 @@ expenseList.addEventListener("click", async (event) => {
   }
 });
 
-async function loadExpenses() {
+async function loadExpenses(session) {
+  const requestId = ++expenseLoadRequest;
+
   try {
+    let activeSession = session;
+    if (activeSession === undefined) {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) {
+        console.error("Could not check the session before loading expenses.", sessionError);
+        return;
+      }
+
+      activeSession = sessionData.session;
+    }
+
+    const hasSession = Boolean(activeSession?.user);
+    console.log("Session exists before expense load:", hasSession);
+    if (!hasSession) {
+      expenses = [];
+      renderExpenses();
+      return;
+    }
+
     const { data, error } = await supabase
       .from("expenses")
       .select("*")
@@ -208,6 +255,10 @@ async function loadExpenses() {
 
     if (error) {
       console.error("Could not load expenses.", error);
+      return;
+    }
+
+    if (requestId !== expenseLoadRequest) {
       return;
     }
 
@@ -329,3 +380,4 @@ function getLocalDate() {
   const offset = now.getTimezoneOffset() * 60_000;
   return new Date(now.getTime() - offset).toISOString().slice(0, 10);
 }
+})();
