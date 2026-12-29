@@ -13,6 +13,9 @@ const categoryInput = document.querySelector("#category");
 const dateInput = document.querySelector("#date");
 const expenseList = document.querySelector("#expense-list");
 const totalSpending = document.querySelector("#total-spending");
+const monthlySpending = document.querySelector("#monthly-spending");
+const topCategory = document.querySelector("#top-category");
+const topCategoryAmount = document.querySelector("#top-category-amount");
 const emptyState = document.querySelector("#empty-state");
 const expenseCount = document.querySelector("#expense-count");
 const categoryBreakdown = document.querySelector("#category-breakdown");
@@ -375,18 +378,50 @@ function renderExpenses() {
 function renderCategoryBreakdown() {
   categoryBreakdown.replaceChildren();
 
-  if (expenses.length === 0) {
-    analyticsEmpty.hidden = false;
-    return;
-  }
-
   analyticsEmpty.hidden = true;
   const categoryTotals = new Map();
+  const currentMonthTotals = new Map();
+  const currentMonth = getLocalDate().slice(0, 7);
+  let currentMonthSpending = 0;
+
   for (const expense of expenses) {
     categoryTotals.set(
       expense.category,
       (categoryTotals.get(expense.category) || 0) + expense.amount
     );
+
+    if (expense.date.slice(0, 7) === currentMonth) {
+      currentMonthSpending += expense.amount;
+      currentMonthTotals.set(
+        expense.category,
+        (currentMonthTotals.get(expense.category) || 0) + expense.amount
+      );
+    }
+  }
+
+  monthlySpending.textContent = currencyFormatter.format(currentMonthSpending);
+
+  const topCategoryTotals = currentMonthTotals.size > 0 ? currentMonthTotals : categoryTotals;
+  let topCategoryEntry = null;
+  for (const [category, total] of topCategoryTotals) {
+    if (topCategoryEntry === null || total > topCategoryEntry.total) {
+      topCategoryEntry = { category, total };
+    }
+  }
+
+  if (topCategoryEntry) {
+    topCategory.textContent = topCategoryEntry.category;
+    topCategoryAmount.textContent = `${currencyFormatter.format(topCategoryEntry.total)} ${
+      currentMonthTotals.size > 0 ? "this month" : "overall"
+    }`;
+  } else {
+    topCategory.textContent = "—";
+    topCategoryAmount.textContent = "No data yet";
+  }
+
+  if (expenses.length === 0) {
+    analyticsEmpty.hidden = false;
+    return;
   }
 
   for (const [category, total] of [...categoryTotals].sort(([first], [second]) => first.localeCompare(second))) {

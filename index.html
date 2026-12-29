@@ -13,156 +13,257 @@
 <body>
   <main class="app-shell">
     <section id="auth-view" class="auth-view" hidden>
-      <div class="auth-welcome">
-        <p class="eyebrow">YOUR MONEY, MADE CLEAR</p>
-        <h1>Welcome to your expense tracker</h1>
-        <p class="page-description">Sign up or log in to manage your expenses.</p>
-      </div>
-
-      <section class="panel auth-panel" aria-labelledby="auth-title">
-        <div>
-          <h2 id="auth-title">Your account</h2>
-          <p id="auth-status" aria-live="polite">Not logged in</p>
+      <div class="auth-card">
+        <div class="auth-brand">
+          <span class="auth-brand-icon" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </span>
+          <span>Expense Tracker</span>
         </div>
+
+        <div class="auth-welcome">
+          <h1 id="auth-title">Welcome back</h1>
+          <p>Log in to stay on top of your spending.</p>
+        </div>
+
+        <p id="auth-status" class="visually-hidden" aria-live="polite">Not logged in</p>
+
         <form id="auth-form">
-          <div class="auth-fields">
-            <div class="auth-field">
-              <label for="auth-email">Email</label>
-              <input id="auth-email" name="email" type="email" autocomplete="email" required>
-            </div>
-            <div class="auth-field">
-              <label for="auth-password">Password</label>
-              <input id="auth-password" name="password" type="password" autocomplete="current-password" required>
+          <div class="auth-tabs" aria-label="Account options">
+            <span class="auth-tab auth-tab-active" aria-current="page">Login</span>
+            <button id="sign-up-button" class="auth-tab" type="button">Sign up</button>
+          </div>
+
+          <div class="auth-field">
+            <label for="auth-email">Email address</label>
+            <div class="auth-input-wrap">
+              <svg class="auth-input-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3.5" y="5.5" width="17" height="13" rx="2"></rect>
+                <path d="m4.5 7 7.5 5.5L19.5 7"></path>
+              </svg>
+              <input id="auth-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
             </div>
           </div>
-          <div class="auth-actions">
-            <button id="sign-up-button" class="auth-button" type="button">Sign up</button>
-            <button id="log-in-button" class="auth-button" type="button">Log in</button>
+
+          <div class="auth-field">
+            <label for="auth-password">Password</label>
+            <div class="auth-input-wrap">
+              <svg class="auth-input-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="5.5" y="10" width="13" height="10" rx="2"></rect>
+                <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+                <path d="M12 14v2"></path>
+              </svg>
+              <input id="auth-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+              <svg class="auth-password-eye" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2.5 12s3.3-5.5 9.5-5.5 9.5 5.5 9.5 5.5-3.3 5.5-9.5 5.5S2.5 12 2.5 12Z"></path>
+                <circle cx="12" cy="12" r="2.5"></circle>
+              </svg>
+            </div>
           </div>
+
+          <button id="log-in-button" class="auth-primary-button" type="button">
+            <span>Log in</span><span aria-hidden="true">→</span>
+          </button>
+          <p id="auth-feedback" class="auth-feedback" role="status" aria-live="polite" hidden></p>
+          <a class="auth-forgot-link" href="#">Forgot password?</a>
         </form>
-        <p id="auth-feedback" class="auth-feedback" role="status" aria-live="polite" hidden></p>
-      </section>
+      </div>
     </section>
 
     <div id="dashboard-view" hidden>
-      <header class="page-header">
-        <div>
-          <p class="eyebrow">YOUR MONEY, MADE CLEAR</p>
-          <h1>Expense tracker</h1>
-          <p class="page-description">Keep an eye on where your money goes.</p>
+      <header class="dashboard-topbar">
+        <div class="dashboard-brand">
+          <span class="dashboard-logo-mark" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </span>
+          <span>Expense Tracker</span>
         </div>
-        <div class="header-actions">
-          <div class="dashboard-account">
-            <p id="dashboard-auth-status" aria-live="polite"></p>
-            <button id="log-out-button" class="auth-button" type="button" hidden>Log out</button>
-          </div>
-          <div class="header-mark" aria-hidden="true">PKR</div>
+
+        <div class="dashboard-user">
+          <span class="dashboard-avatar" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="8" r="3.2"></circle>
+              <path d="M5.5 20c.4-3.6 2.8-5.5 6.5-5.5s6.1 1.9 6.5 5.5"></path>
+            </svg>
+          </span>
+          <span id="dashboard-auth-status" aria-live="polite"></span>
+          <button id="log-out-button" class="dashboard-logout" type="button" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10"></path>
+              <path d="M14 8l4 4-4 4M18 12H9"></path>
+            </svg>
+            <span>Log out</span>
+          </button>
         </div>
       </header>
 
-      <section class="summary-card" aria-labelledby="summary-title">
-        <div class="summary-icon" aria-hidden="true">↗</div>
-        <div>
-          <h2 id="summary-title">Total spending</h2>
-          <p class="summary-caption">Across all your recorded expenses</p>
-        </div>
-        <p class="total-amount" id="total-spending" aria-live="polite">PKR 0</p>
-      </section>
-
-      <section class="panel analytics-panel" aria-labelledby="analytics-title">
-        <div class="analytics-heading">
-          <h2 id="analytics-title">Spending by category</h2>
-          <p>Breakdown of your recorded expenses</p>
-        </div>
-        <p class="analytics-empty" id="analytics-empty">No data yet</p>
-        <ul class="category-breakdown" id="category-breakdown" aria-live="polite"></ul>
-      </section>
-
-      <div class="content-grid">
-        <section class="panel add-panel" aria-labelledby="add-title">
-          <div class="panel-heading">
-            <div class="heading-icon" aria-hidden="true">+</div>
-            <div>
-              <h2 id="add-title">Add an expense</h2>
-              <p>Fill in the details below</p>
-            </div>
+      <div class="dashboard-content">
+        <section class="dashboard-overview" aria-labelledby="overview-title">
+          <div>
+            <h1 id="overview-title">Spending overview</h1>
+            <p>Track your expenses and see where your money goes.</p>
           </div>
-
-          <form id="expense-form">
-            <label for="description">Description</label>
-            <input
-              id="description"
-              name="description"
-              type="text"
-              placeholder="e.g. Grocery shopping"
-              maxlength="80"
-              required
-            >
-
-            <div class="form-row">
-              <div class="form-field">
-                <label for="amount">Amount <span>(PKR)</span></label>
-                <input
-                  id="amount"
-                  name="amount"
-                  type="number"
-                  placeholder="0.00"
-                  min="0.01"
-                  step="0.01"
-                  required
-                >
-              </div>
-              <div class="form-field">
-                <label for="date">Date</label>
-                <input id="date" name="date" type="date" required>
-              </div>
-            </div>
-
-            <label for="category">Category</label>
-            <select id="category" name="category" required>
-              <option value="" disabled selected>Select a category</option>
-              <option value="Food & dining">Food &amp; dining</option>
-              <option value="Transport">Transport</option>
-              <option value="Shopping">Shopping</option>
-              <option value="Bills">Bills</option>
-              <option value="Health">Health</option>
-              <option value="Other">Other</option>
-            </select>
-
-            <button class="submit-button" type="submit">Add expense <span aria-hidden="true">+</span></button>
-          </form>
-        </section>
-
-        <section class="panel expenses-panel" aria-labelledby="expenses-title">
-          <div class="panel-heading expenses-heading">
-            <div>
-              <h2 id="expenses-title">Recent expenses</h2>
-              <p id="expense-count">Your latest spending activity</p>
-            </div>
-          </div>
-
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Expense</th>
-                  <th scope="col">Category</th>
-                  <th scope="col">Date</th>
-                  <th scope="col" class="amount-column">Amount</th>
-                  <th scope="col"><span class="visually-hidden">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody id="expense-list"></tbody>
-            </table>
-            <div class="empty-state" id="empty-state">
-              <div class="empty-icon" aria-hidden="true">☼</div>
-              <h3>No expenses yet</h3>
-              <p>Add your first expense to see it here.</p>
-            </div>
+          <div class="dashboard-period">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="4" y="6" width="16" height="14" rx="2"></rect>
+              <path d="M8 4v4M16 4v4M4 10h16"></path>
+            </svg>
+            <span>Current month</span>
           </div>
         </section>
+
+        <section class="summary-grid" aria-label="Spending summaries">
+          <article class="summary-card">
+            <div class="summary-card-heading">
+              <h2 id="summary-title">Total spending</h2>
+              <span class="summary-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <rect x="4" y="6" width="16" height="13" rx="2"></rect>
+                  <path d="M4 9h16M15 14h2"></path>
+                </svg>
+              </span>
+            </div>
+            <p class="summary-value" id="total-spending" aria-live="polite">PKR 0</p>
+            <p class="summary-caption">All recorded expenses</p>
+          </article>
+
+          <article class="summary-card">
+            <div class="summary-card-heading">
+              <h2>This month</h2>
+              <span class="summary-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <rect x="4" y="6" width="16" height="14" rx="2"></rect>
+                  <path d="M8 4v4M16 4v4M4 10h16M9 14h2"></path>
+                </svg>
+              </span>
+            </div>
+            <p class="summary-value" id="monthly-spending" aria-live="polite">PKR —</p>
+            <p class="summary-caption">Month-to-date total</p>
+          </article>
+
+          <article class="summary-card">
+            <div class="summary-card-heading">
+              <h2>Top category</h2>
+              <span class="summary-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M5 8h14l-1 12H6L5 8ZM9 8V6a3 3 0 0 1 6 0v2"></path>
+                  <path d="M9 12v4M15 12v4"></path>
+                </svg>
+              </span>
+            </div>
+            <p class="summary-value" id="top-category" aria-live="polite">—</p>
+            <p class="summary-caption" id="top-category-amount">Highest-spend category</p>
+          </article>
+        </section>
+
+        <div class="content-grid">
+          <section class="panel add-panel" aria-labelledby="add-title">
+            <div class="panel-heading">
+              <div>
+                <h2 id="add-title">Add expense</h2>
+                <p>Record a new transaction.</p>
+              </div>
+            </div>
+
+            <form id="expense-form">
+              <label for="description">Description</label>
+              <input
+                id="description"
+                name="description"
+                type="text"
+                placeholder="e.g. Weekly groceries"
+                maxlength="80"
+                required
+              >
+
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="amount">Amount</label>
+                  <div class="amount-control">
+                    <span aria-hidden="true">PKR</span>
+                    <input
+                      id="amount"
+                      name="amount"
+                      type="number"
+                      placeholder="0.00"
+                      min="0.01"
+                      step="0.01"
+                      required
+                    >
+                  </div>
+                </div>
+                <div class="form-field">
+                  <label for="category">Category</label>
+                  <select id="category" name="category" required>
+                    <option value="" disabled selected>Select a category</option>
+                    <option value="Food & dining">Food &amp; dining</option>
+                    <option value="Transport">Transport</option>
+                    <option value="Shopping">Shopping</option>
+                    <option value="Bills">Bills</option>
+                    <option value="Health">Health</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+              </div>
+
+              <label for="date">Date</label>
+              <input id="date" name="date" type="date" required>
+              <button class="submit-button" type="submit">
+                <span aria-hidden="true">+</span> Add expense
+              </button>
+            </form>
+          </section>
+
+          <section class="panel expenses-panel" aria-labelledby="expenses-title">
+            <div class="panel-heading expenses-heading">
+              <div>
+                <h2 id="expenses-title">Recent expenses</h2>
+                <p id="expense-count">Your latest recorded transactions.</p>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Description</th>
+                    <th scope="col">Category</th>
+                    <th scope="col">Date</th>
+                    <th scope="col" class="amount-column">Amount</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="expense-list"></tbody>
+              </table>
+              <div class="empty-state" id="empty-state">
+                <div class="empty-icon" aria-hidden="true">↗</div>
+                <h3>No expenses yet</h3>
+                <p>Add your first expense to see it here.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel analytics-panel" aria-labelledby="analytics-title">
+          <div class="analytics-heading">
+            <div>
+              <h2 id="analytics-title">Category breakdown</h2>
+              <p>How your spending is distributed.</p>
+            </div>
+            <span class="analytics-period">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4" y="6" width="16" height="14" rx="2"></rect>
+                <path d="M8 4v4M16 4v4M4 10h16"></path>
+              </svg>
+              This month
+            </span>
+          </div>
+          <p class="analytics-empty" id="analytics-empty">No data yet</p>
+          <ul class="category-breakdown" id="category-breakdown" aria-live="polite"></ul>
+        </section>
+
+        <footer>Expense Tracker <span aria-hidden="true">·</span> Spending overview</footer>
       </div>
-      <footer>All your expense data stays in this browser.</footer>
     </div>
 
     <div id="auth-loading-screen" class="auth-loading-screen" role="status" aria-live="polite" hidden>
